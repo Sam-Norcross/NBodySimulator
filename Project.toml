@@ -1,0 +1,16 @@
+name = "NBody"
+uuid = "1f728183-79d0-45f6-b897-b19142aee8c8"
+version = "0.1.0"
+authors = ["Sam Norcross <norcross.sam@gmail.com>"]
+
+[deps]
+DifferentialEquations = "0c46a032-eb83-5123-abaf-570d42b7fbaa"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
+Revise = "295af30f-e4ad-537b-8983-00126c2a3abe"
+
+[compat]
+DifferentialEquations = "8.1.1"
+LinearAlgebra = "1.12.0"
+Plots = "1.41.11"
+Revise = "3.18.0"
