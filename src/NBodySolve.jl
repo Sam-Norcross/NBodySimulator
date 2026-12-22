@@ -1,9 +1,8 @@
 export main
 
-using Plots
-using DifferentialEquations
-using LinearAlgebra
-
+# TODO--split initial position and velocity functions into different files
+# TODO--finish initial position function
+# TODO--update odefunc!
 
 
 """
@@ -17,7 +16,7 @@ function dm_potential(r, rhat, G; rho0=0.01, rs=15e3)
     # dm(r) = -4 * pi * G * rho0 * rs^3 / r * log(1 + r / rs)   # gravitational potential
     # pc^3 / (Msun Myr^2) * Msun / pc^3 * pc^3 / pc = 1 / Myr^2 * pc^2 = (pc / Myr)^2
 
-    g = 4 * pi * G * rho0 * rs^3
+    # g = 4 * pi * G * rho0 * rs^3
 
     # r^-1 log(1 + (1 / rs) r)
     # (-r^-2 log(1 + (1 / rs) r) + r^-1 * (1 + (1 / rs) r)^-1 * (1/rs)) * rhat
@@ -86,7 +85,7 @@ Produces an animation of the solved SecondOrderODEProblem
 sol is the entire solution object from the SecondOrderODEProblem
 step determines the step size between frames
 """
-function animate(N, ndims, sol; step=10, x_limit=(-1, 1), y_limit=(-1, 1), z_limit=(-1, 1))
+function animate(N, ndims, sol; step=10, x_limit=(-1.5, 1.5), y_limit=(-1.5, 1.5), z_limit=(-1.5, 1.5))
     
 
     println("Beginning animate()")
@@ -130,61 +129,6 @@ end
 
 
 """
-Returns a vector formatted as u = [x1, y1, z1, x2, y2, z2, ...] containing the initial positions to be passed to the SecondOrderODEProblem
-
-Currently configured to return an exponential disk with a given aspect ratio, according to n = n0 (exp(-z / scale_thin) + 0.085 * exp(-z / scale_thick)) * exp(-R / scale_height)
-"""
-function initial_positions_3D(N; scale_height=8000, scale_thin=350, scale_thick=1000)  # Scale lengths and height in pc
-    disk_ratio = 50 # Radius of the disk radius to height
-
-    u = rand(N * 3) #.* u_scale
-
-    @inbounds @simd for n in 1:N
-        
-        # Calculate starting index and range for mass n
-        n_ind = (n - 1) * ndims + 1
-        n_range = n_ind:(n * ndims)
-
-        u[n_range]
-
-        u[n_range[end]] ./= disk_ratio
-    end
-
-    
-
-    return u
-end
-
-
-
-"""
-Accepts a u vector formatted as u = [x1, y1, z1, x2, y2, z2, ...] and returns a corresponding velocity vector
-
-Accounts for bulk rotation and average velocity dispersion
-"""
-function initial_velocities(N, ndims, u; v_scale=1)  # TODO--add average velocity dispersion
-
-    v0_vector = zeros(N * ndims)
-    
-    @inbounds @simd for n in 1:N
-        # Calculate the range in u containing the coordinates of each mass
-        n_ind = (n - 1) * ndims + 1
-        n_range = n_ind:(n * ndims)
-
-        # Add bulk rotation
-        theta = atan(u[n_range[2]], u[n_range[1]])
-        v0_vector[n_range[1:2]] .= v_scale .* [-sin(theta), cos(theta)]
-
-        # Add average velocity dispersion
-
-    end
-
-    return v0_vector
-end
-
-
-
-"""
 main() prepares, solves, and animates the solution to the N-body problem using the functions defined above
 """
 function main() # TODO--make sure that arrays are all using the same data type
@@ -222,8 +166,8 @@ function main() # TODO--make sure that arrays are all using the same data type
 
     # u0 = rand(N * ndims) .* 2 .- 1
     # v0 = rand(N * ndims) * 3e-6
-    v0 = initial_velocities(N, ndims, u0)
-    masses = rand(N * ndims)
+    # v0 = initial_velocities(N, ndims, u0)
+    # masses = rand(N * ndims)
 
     u0 = initial_positions_3D(N)
     v0 = initial_velocities(N, ndims, u0)
@@ -245,6 +189,6 @@ function main() # TODO--make sure that arrays are all using the same data type
     odeProb = SecondOrderODEProblem(odefunc!, v0, u0, tspan, p)
     sol = solve(odeProb, Tsit5(); adaptive=false, dt=dt)  # TODO--implement this myself for fun?
 
-    animate(N, ndims, sol; step=1, x_limit=(-1.5, 1.5), y_limit=(-1.5, 1.5), z_limit=(-1.5, 1.5))
+    animate(N, ndims, sol; step=1, x_limit=(-20000, 20000), y_limit=(-20000, 20000), z_limit=(-2000, 2000))
 
 end
