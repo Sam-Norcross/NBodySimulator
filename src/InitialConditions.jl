@@ -1,8 +1,8 @@
 export initial_positions_3D, initial_velocities
 
 """
-Returns vectors u and v, formatted as u = [x1, y1, z1, x2, y2, z2, ...] and v = [vx1, vy1, vz1, ...], containing the initial 
-positions and velocities to be passed to the SecondOrderODEProblem
+Returns vectors u, v, and m formatted as u = [x1, y1, z1, x2, y2, z2, ...] and v = [vx1, vy1, vz1, ...], and 
+m = [m1, m2, m3, ...], which contain the initial positions, velocities and masses to be passed to the SecondOrderODEProblem
 
 This function is set up to (broadly) mirror the observed structure of the Milky Way Galaxy
 
@@ -20,8 +20,12 @@ and # INCLUDE VELOCITY DISPERSION
 
 
 """
-function initial_positions_and_velocities_3D(N; scale_height=8000, scale_thin=350, scale_thick=1000)  # Scale lengths and height in pc
+function initial_conditions_3D(N; scale_height=8000, scale_thin=350, scale_thick=1000)  # Scale lengths and height in pc
     
+    u = zeros(N * 3)    # This method requires that ndims = 3
+    v = zeros(N * 3)
+    m = zeros(N)
+
     # Define distributions to draw random positions from
     thin_distr = Exponential(scale_thin)    # Thin disk
     thick_distr = Exponential(scale_thick)  # Thick disk
@@ -30,30 +34,41 @@ function initial_positions_and_velocities_3D(N; scale_height=8000, scale_thin=35
 
     R_distr = Exponential(scale_height) # Radial distribution
 
-    u = rand(N * 3)
-
+    
+    # Sample positions from distributions
     R = rand(R_distr, N)
     phi = rand(N) * 2 * pi
     z = rand(z_distr, N)
 
+    # Convert from cylindrical to cartesian coordinates
     x = R .* cos.(phi)
     y = R .* sin.(phi)
 
-
     @inbounds @simd for n in 1:N
         # Calculate starting index and range for mass n
-        n_ind = 3 * (n - 1) + 1 # This function requires that ndims = 3
-        # n_range = n_ind:(n * ndims)
+        n_ind = 3 * (n - 1) + 1
+        n_range = n_ind:(n * 3)
 
         u[n_ind] = x[n]
         u[n_ind + 1] = y[n]
         u[n_ind + 2] = z[n]
 
+
+        
+        # Add bulk rotation
+        v[n_range[1:2]] .= [-sin(phi[n]), cos(phi[n])] .* R[n] ./ 100
+
     end
 
     
 
-    return u
+    # Generate masses from a Chabrier IMF
+    imf_chabrier = Chabrier2003(0.02, 200)
+    m = rand(imf_chabrier, N)
+
+
+
+    return u, v, m
 end
 
 
@@ -92,7 +107,7 @@ function initial_positions_3D(N; scale_height=8000, scale_thin=350, scale_thick=
     @inbounds @simd for n in 1:N
         # Calculate starting index and range for mass n
         n_ind = 3 * (n - 1) + 1 # This function requires that ndims = 3
-        # n_range = n_ind:(n * ndims)
+        # n_range = n_ind:(n * 3)
 
         u[n_ind] = x[n]
         u[n_ind + 1] = y[n]

@@ -173,6 +173,8 @@ function main() # TODO--make sure that arrays are all using the same data type
     v0 = initial_velocities(N, ndims, u0)
     masses = rand(N * ndims)
 
+    u0, v0, masses = initial_conditions_3D(N)
+
 
 
     tspan = (0.0, 5.0) # Myr
