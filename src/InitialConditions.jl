@@ -12,15 +12,17 @@ Positions are determined in an exponential thin/thick disk, according to
 
     --(24.9), Carroll and Ostlie, An Introduction to Modern Astrophysics (page 883).
 
-Velocities are determined according to
+Velocities are determined according to the freeman formula,
 
-    v_r # TODO
+    v_r = 4pi G Sigma_0 y^2 (I_0(y) K_0(y) - I_1(y) K_1(y)),
 
-and # INCLUDE VELOCITY DISPERSION
+where y = R / 2R_d, R_d = 2.5 kpc, Sigma_0 = M_disk / (2pi R_d^2), and M_disk = 6e10 M_sun (Galactic Dynamics, Binney and Tremaine, (2.615))
+
+and # TODO--INCLUDE VELOCITY DISPERSION
 
 
 """
-function initial_conditions_3D(N; scale_height=8000, scale_thin=350, scale_thick=1000)  # Scale lengths and height in pc
+function initial_conditions_3D(N, G; scale_height=8000, scale_thin=350, scale_thick=1000)  # Scale lengths and height in pc
     
     u = zeros(N * 3)    # This method requires that ndims = 3
     v = zeros(N * 3)
@@ -35,15 +37,49 @@ function initial_conditions_3D(N; scale_height=8000, scale_thin=350, scale_thick
     R_distr = Exponential(scale_height) # Radial distribution
 
     
+
     # Sample positions from distributions
     R = rand(R_distr, N)
     phi = rand(N) * 2 * pi
     z = rand(z_distr, N)
 
+    # Generate masses from a Chabrier IMF
+    imf_chabrier = Chabrier2003(0.02, 200)
+    m = rand(imf_chabrier, N)
+
+
+
+    # Sort arrays by radius
+    sort_ind = sortperm(R)
+
+    R = R[sort_ind]
+    phi = phi[sort_ind]
+    z = z[sort_ind]
+
+    m = m[sort_ind]
+
+
+
     # Convert from cylindrical to cartesian coordinates
     x = R .* cos.(phi)
     y = R .* sin.(phi)
 
+
+
+    # Set up values for velocity calculation
+    R_d = 2.5e3 # pc
+    M_disk = 6.0e10 # M_sun
+    Sig_0 = M_disk / (2 * pi * R_d^2)   # M_sun / pc^2
+    y_vel = R ./ (2 * R_d)   # The Freeman equation typically uses "y", but this is already used above
+    v_disk = @. sqrt(4 * pi * G * Sig_0 * R_d * y_vel^2 * (besseli(0, y_vel) * besselk(0, y_vel) - besseli(1, y_vel) * besselk(1, y_vel)))
+
+
+
+    # enclosed_mass = 0    # enclosed_mass is a running sum of the mass at R < R[n]
+
+
+
+    # Fill initial condition vectors
     @inbounds @simd for n in 1:N
         # Calculate starting index and range for mass n
         n_ind = 3 * (n - 1) + 1
@@ -56,17 +92,14 @@ function initial_conditions_3D(N; scale_height=8000, scale_thin=350, scale_thick
 
         
         # Add bulk rotation
-        v[n_range[1:2]] .= [-sin(phi[n]), cos(phi[n])] .* R[n] ./ 100
+        v[n_range[1:2]] .= [-sin(phi[n]), cos(phi[n])] * v_disk[n] / 2
+        
+        # v[n_range[1:2]] .= [-sin(phi[n]), cos(phi[n])] .* sqrt(G * enclosed_mass * 1.0e12 / R[n])
+        # enclosed_mass = m[n]
+
+        # v[n_range[1:2]] .= [-sin(phi[n]), cos(phi[n])] .* R[n] ./ 60  # Loose estimate
 
     end
-
-    
-
-    # Generate masses from a Chabrier IMF
-    imf_chabrier = Chabrier2003(0.02, 200)
-    m = rand(imf_chabrier, N)
-
-
 
     return u, v, m
 end

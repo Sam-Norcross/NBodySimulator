@@ -2,7 +2,7 @@
 
 julia_version = "1.12.6"
 manifest_format = "2.0"
-project_hash = "d1fa60826846e494f19fec9fabcbb9183f862a3c"
+project_hash = "4159752dee49d69927ee9d5d61188801f93dcc4f"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1156,7 +1156,7 @@ uuid = "46d2c3a1-f734-5fdb-9937-b9b9aeba4221"
 version = "0.2.7"
 
 [[deps.NBody]]
-deps = ["DifferentialEquations", "Distributions", "LinearAlgebra", "Plots", "Revise"]
+deps = ["DifferentialEquations", "Distributions", "InitialMassFunctions", "LinearAlgebra", "Plots", "Revise"]
 path = "."
 uuid = "1f728183-79d0-45f6-b897-b19142aee8c8"
 version = "0.1.0"

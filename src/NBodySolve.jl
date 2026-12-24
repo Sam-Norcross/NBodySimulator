@@ -3,6 +3,8 @@ export main
 # TODO--split initial position and velocity functions into different files
 # TODO--finish initial position function
 # TODO--update odefunc!
+# TODO--update initial conditions function so that the mass is scaled by the total number of stars in the MW?
+
 
 
 """
@@ -85,7 +87,7 @@ Produces an animation of the solved SecondOrderODEProblem
 sol is the entire solution object from the SecondOrderODEProblem
 step determines the step size between frames
 """
-function animate(N, ndims, sol; step=10, x_limit=(-1.5, 1.5), y_limit=(-1.5, 1.5), z_limit=(-1.5, 1.5))
+function animate(N, ndims, sol; step=10, x_limit=(-1.5, 1.5), y_limit=(-1.5, 1.5), z_limit=(-1.5, 1.5), fps=30)
     
 
     println("Beginning animate()")
@@ -122,7 +124,7 @@ function animate(N, ndims, sol; step=10, x_limit=(-1.5, 1.5), y_limit=(-1.5, 1.5
 
     end
 
-    gif(anim, "NBody_Solution.gif") #; fps = )
+    gif(anim, "NBody_Solution.gif"; fps=fps)
 
 end
 
@@ -139,7 +141,7 @@ function main() # TODO--make sure that arrays are all using the same data type
                     # pc^3 / (Msun Myr^2) * Msun / pc^2 = pc / Myr^2
                     # TODO--ADD DOCSTRINGS  
 
-    N = 200
+    N = 500
     ndims = 3
 
     u0 = zeros(N * ndims)
@@ -173,13 +175,13 @@ function main() # TODO--make sure that arrays are all using the same data type
     v0 = initial_velocities(N, ndims, u0)
     masses = rand(N * ndims)
 
-    u0, v0, masses = initial_conditions_3D(N)
+    u0, v0, masses = initial_conditions_3D(N, G)
 
 
 
-    tspan = (0.0, 5.0) # Myr
-    dt = 0.01
-    p = [masses, N, ndims, G]
+    tspan = (0.0, 500.0) # Myr
+    dt = 1
+    p = (masses, N, ndims, G)
 
 
     # # FOR TESTING ONLY--used for benchmarking odefunc!--TODO--performance could definitely be improved here
@@ -187,10 +189,11 @@ function main() # TODO--make sure that arrays are all using the same data type
     # a = @time odefunc!(ddu0, v0, u0, p, 0)
     # println(a)
 
+    println("Beginning ODE solver")
 
     odeProb = SecondOrderODEProblem(odefunc!, v0, u0, tspan, p)
     sol = solve(odeProb, Tsit5(); adaptive=false, dt=dt)  # TODO--implement this myself for fun?
 
-    animate(N, ndims, sol; step=1, x_limit=(-20000, 20000), y_limit=(-20000, 20000), z_limit=(-2000, 2000))
+    animate(N, ndims, sol; step=1, x_limit=(-40000, 40000), y_limit=(-40000, 40000), z_limit=(-40000, 40000), fps=15)
 
 end
